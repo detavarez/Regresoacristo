@@ -1532,6 +1532,7 @@
 
         <div class="tablaWrap" data-adm="metodos" style="margin-bottom:20px;">
           <h3>Métodos de pago de entradas (diezmos, ofrendas, donaciones…)</h3>
+          <div style="padding:10px 18px; font-size:0.82rem; color:var(--text-muted); border-bottom:1px solid var(--border);">En cada método, "Caja" dice de dónde sale o a dónde entra el dinero en el libro contable. "Caja automática" usa la regla de siempre: Efectivo a la caja de efectivo, lo que diga CashApp a CashApp, y todo lo demás al banco. Si pagas con una tarjeta personal o de tu bolsillo, crea antes una cuenta (por ejemplo "Por reembolsar", de tipo Pasivo) en Finanzas, Avanzado, Catálogo de Cuentas, y asígnala aquí.</div>
           <div style="padding:14px 18px; border-bottom:1px solid var(--border); display:flex; gap:8px;">
             <input type="text" id="nuevoMetodoPrograma" placeholder="Nuevo método…" style="flex:1;">
             <button class="btnAccion" onclick="agregarMetodoPago('Programa')">+ Agregar</button>
@@ -2828,8 +2829,8 @@
 </div>
 
 <script>
-const APP_VERSION = 'church-admin Ver-090';
-document.getElementById('versionTopbar').textContent = 'Ver-090';
+const APP_VERSION = 'church-admin Ver-091';
+document.getElementById('versionTopbar').textContent = 'Ver-091';
 
 // ── Seguridad: ahora vive en shared/seguridad.js (SEG) ──
 async function cfgGuardarBloqueo() {
@@ -3137,7 +3138,8 @@ async function finMostrarPendienteHistorico() {
   ]);
   const corte = cf.data && cf.data.fecha_corte, ini = cf.data && cf.data.fecha_inicio_historico;
   if (!corte || !ini) { el.textContent = ''; return; }
-  const asientos = (tr.data || []).map(lcAsiento).filter(a => a && a.fecha >= ini && a.fecha <= corte);
+  await lcCargarPagos();
+  const asientos = (tr.data || []).flatMap(lcAsientosDe).filter(a => a && a.fecha >= ini && a.fecha <= corte);
   let dif = 0;
   ['1001', '1002', '1003', '1005'].forEach(cod => {
     const r = (si.data || []).find(x => x.cuenta_codigo === cod) || {};
@@ -5891,6 +5893,8 @@ let lcCorte = null;
 
 function lcActivoPorMetodo(m) {
   const x = String(m || '').toLowerCase();
+  const asignada = cacheMetodosPago.find(r => r.cuenta_codigo && String(r.nombre).toLowerCase() === x);
+  if (asignada) return asignada.cuenta_codigo;
   if (x === 'efectivo') return '1001';
   if (x.includes('cashapp') || x.includes('cash app')) return '1005';
   return '1002';
@@ -5937,7 +5941,9 @@ function lcCuenta(cod) { return cacheCuentas.find(x => x.codigo === cod) || { co
 function lcM(c) { return formatoMoneda(c / 100); }
 
 let lcPagos = new Map();
+async function asegurarMetodosPago() { if (!cacheMetodosPago.length) await cargarMetodosPago(); }
 async function lcCargarPagos() {
+  await asegurarMetodosPago();
   const r = await sbCall(sb.from('transaccion_pagos').select('transaccion_id, metodo, monto').range(0, 9999));
   lcPagos = new Map();
   (r.data || []).forEach(p => { const k = String(p.transaccion_id); if (!lcPagos.has(k)) lcPagos.set(k, []); lcPagos.get(k).push(p); });
@@ -11639,13 +11645,27 @@ function metodosGastoActivos() {
   const l = cacheMetodosPago.filter(m => m.uso === 'Gasto' && m.activo).map(m => m.nombre);
   return l.length ? l : METODOS_GASTO_BASE;
 }
+function cajasOpcionesMetodo(actual) {
+  const l = cacheCuentas.filter(c => (c.tipo === 'Activo' || c.tipo === 'Pasivo') && c.activo !== false);
+  return '<option value="">Caja automática</option>' + l.map(c => `<option value="${escV28(c.codigo)}" ${c.codigo === actual ? 'selected' : ''}>${escV28(c.codigo)} · ${escV28(c.nombre)}</option>`).join('');
+}
+async function asignarCajaMetodo(id, codigo) {
+  const m = cacheMetodosPago.find(x => x.id === id);
+  if (!m) return;
+  if (!await confirmar('Esto cambia la caja de TODAS las transacciones con el método "' + m.nombre + '", también las anteriores, en el libro, los balances y la conciliación. ¿Continuar?')) { renderMetodosPago(); return; }
+  const { error } = await sbCall(sb.from('metodos_pago').update({ cuenta_codigo: codigo || null }).eq('nombre', m.nombre));
+  if (error) { alert('Error: ' + error.message); return; }
+  await cargarMetodosPago(); renderMetodosPago();
+}
 function renderMetodosPago() {
+  if (!cacheCuentas.length) { cargarListaCuentasSilencioso().then(renderMetodosPago); }
   [['Gasto', 'listaMetodosGasto'], ['Ingreso', 'listaMetodosIngreso'], ['Programa', 'listaMetodosPrograma']].forEach(([uso, id]) => {
     const cont = document.getElementById(id);
     const filas = cacheMetodosPago.filter(m => m.uso === uso);
     cont.innerHTML = filas.length ? filas.map(m => `
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 0; border-bottom:1px solid var(--border);">
         <span class="${m.activo ? '' : 'inactivo'}">${escV28(m.nombre)}</span>
+        <select title="Caja de donde sale o a donde entra el dinero de este método" style="max-width:190px; font-size:0.78rem;" onchange="asignarCajaMetodo('${m.id}', this.value)">${cajasOpcionesMetodo(m.cuenta_codigo)}</select>
         <span style="display:flex; gap:6px; flex-wrap:wrap;">
           <button class="btnSecundario ${m.activo ? 'btnOn' : 'btnOff'}" style="padding:4px 12px; font-size:0.78rem;" onclick="toggleMetodoPago('${m.id}', ${!m.activo})">${m.activo ? 'Activo' : 'Inactivo'}</button>
           <button class="btnSecundario" style="padding:4px 12px; font-size:0.78rem;" onclick="renombrarMetodoPago('${m.id}')">Editar</button>
