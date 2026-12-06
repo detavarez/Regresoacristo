@@ -14,11 +14,11 @@ Origen: David pidió revisar todas las páginas buscando listas que se usan pero
 
 ## Prioridad 3 — Listas fijas que necesitan pantalla de administración
 - [x] 3. (hecho, Ver-094 y MobileCash M021) Tipos de ofrenda (con su cuenta de ingreso: Misiones 4006, Construcción 4007, demás 4002) y Propósitos de donación: pasan a una tabla `listas_catalogo` administrable en Administración > Catálogos, usada por el programa y por MobileCash. Se siembran con los valores actuales (nada cambia al inicio).
-- [ ] 4. Depósitos: el método debe salir del catálogo de Métodos de pago (hoy es una lista fija).
+- [x] 4. (hecho, Ver-095) Depósitos: el método debe salir del catálogo de Métodos de pago (hoy es una lista fija).
 - [x] 5. (hecho, Ver-094; la prioridad del seguimiento se queda fija porque ordena y colorea) Seguimiento pastoral (tipo), Anuncios (categoría) y Baja de miembro (motivos): misma tabla `listas_catalogo` y misma pantalla.
 
 ## Prioridad 4 — Cosas difíciles de encontrar
-- [ ] 6. Categorías de gasto: tarjeta en Administración y enlace desde el formulario de Gasto hacia el Catálogo de Cuentas (hoy solo está en Finanzas > Avanzado).
+- [x] 6. (hecho, Ver-095) Categorías de gasto: tarjeta en Administración y enlace desde el formulario de Gasto hacia el Catálogo de Cuentas (hoy solo está en Finanzas > Avanzado).
 
 ## Fuera del plan (ya están bien o es intencional)
 Fondos, Ministerios y Tipos de servicio se crean y editan, y solo se desactivan (no se borran). Estados, roles, frecuencias, tipos de cuenta y parentescos son fijos por diseño.
