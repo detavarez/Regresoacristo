@@ -1535,6 +1535,19 @@
           <div style="padding:0 18px 12px; font-size:0.78rem; color:var(--text-muted);">Después de agregar una página, autorízala a cada persona en Usuarios → Editar acceso. La página nueva debe pedir su propia clave de acceso para validar permisos.</div>
         </div>
 
+        <div class="tablaWrap" data-adm="listas" style="margin-bottom:20px;">
+          <h3>Listas del programa</h3>
+          <div style="padding:14px 18px; border-bottom:1px solid var(--border);">
+            <select id="lcatLista" onchange="lcatRender()" style="width:100%;"></select>
+          </div>
+          <div style="padding:14px 18px; display:flex; gap:8px;">
+            <input type="text" id="lcatNuevo" placeholder="Nuevo elemento…" style="flex:1;">
+            <button class="btnAccion" onclick="lcatAgregar()">+ Agregar</button>
+          </div>
+          <div id="lcatNota" style="padding:0 18px 8px; font-size:0.82rem; color:var(--text-muted);"></div>
+          <div id="lcatFilas" style="padding:8px 18px;"></div>
+        </div>
+
         <div class="tablaWrap" data-adm="metodos" style="margin-bottom:20px;">
           <h3>Métodos de pago de entradas (diezmos, ofrendas, donaciones…)</h3>
           <div style="padding:10px 18px; font-size:0.82rem; color:var(--text-muted); border-bottom:1px solid var(--border);">En cada método, "Caja" dice de dónde sale o a dónde entra el dinero en el libro contable. "Caja automática" usa la regla de siempre: Efectivo a la caja de efectivo, lo que diga CashApp a CashApp, y todo lo demás al banco. Si pagas con una tarjeta personal o de tu bolsillo, crea antes una cuenta (por ejemplo "Por reembolsar", de tipo Pasivo) en Finanzas, Avanzado, Catálogo de Cuentas, y asígnala aquí.</div>
@@ -2834,8 +2847,8 @@
 </div>
 
 <script>
-const APP_VERSION = 'church-admin Ver-093';
-document.getElementById('versionTopbar').textContent = 'Ver-093';
+const APP_VERSION = 'church-admin Ver-094';
+document.getElementById('versionTopbar').textContent = 'Ver-094';
 
 // ── Seguridad: ahora vive en shared/seguridad.js (SEG) ──
 async function cfgGuardarBloqueo() {
@@ -2908,6 +2921,7 @@ function mostrarApp() {
   NAV.mostrar('btnPerfil');
   verificarConexion();
   paActualizarInsignia();
+  cargarListasCat();
   aplicarRol();
 }
 
@@ -4690,7 +4704,7 @@ async function rmAprobar(evt) {
       cuentaDr = cg ? cg.id : null;
     }
     else if (x.tipo === 'Diezmo') { descripcion = `Diezmo — ${nombre}`; categoria = 'Diezmos'; origen = 'Diezmo'; cuentaCr = cuentaIdPorCodigo('4001'); }
-    else if (x.tipo === 'Ofrenda') { descripcion = `Ofrenda — ${sub}`; categoria = sub; origen = 'Ofrenda'; cuentaCr = cuentaIdPorCodigo(OFRENDA_TIPO_CUENTA[sub] || '4002'); }
+    else if (x.tipo === 'Ofrenda') { descripcion = `Ofrenda — ${sub}`; categoria = sub; origen = 'Ofrenda'; cuentaCr = cuentaIdPorCodigo(cuentaOfrenda(sub) || '4002'); }
     else { descripcion = `Donación — ${nombre}`; categoria = sub; origen = 'Donación'; cuentaCr = cuentaIdPorCodigo('4003'); }
 
     const pagosMovil = Array.isArray(x.pagos) && x.pagos.length > 1 ? x.pagos : null;
@@ -5042,7 +5056,7 @@ async function impEjecutar() {
   const filasTrans = buenas.map(b => {
     const nombre = b.personaId ? nombrePersonaPorId(b.personaId) : '';
     if (tipo === 'Diezmo') return { fecha: b.fecha, descripcion: `Diezmo — ${nombre}`, categoria: 'Diezmos', tipo: 'Ingreso', tipo_origen: 'Diezmo', cuenta_cr: cuentaIdPorCodigo('4001') };
-    if (tipo === 'Ofrenda') { const sub = b.sub || 'Ofrenda General'; return { fecha: b.fecha, descripcion: `Ofrenda — ${sub}`, categoria: sub, tipo: 'Ingreso', tipo_origen: 'Ofrenda', cuenta_cr: cuentaIdPorCodigo(OFRENDA_TIPO_CUENTA[sub] || '4002') }; }
+    if (tipo === 'Ofrenda') { const sub = b.sub || 'Ofrenda General'; return { fecha: b.fecha, descripcion: `Ofrenda — ${sub}`, categoria: sub, tipo: 'Ingreso', tipo_origen: 'Ofrenda', cuenta_cr: cuentaIdPorCodigo(cuentaOfrenda(sub) || '4002') }; }
     if (tipo === 'Donación') return { fecha: b.fecha, descripcion: `Donación — ${nombre}`, categoria: b.sub || 'Fondo General', tipo: 'Ingreso', tipo_origen: 'Donación', cuenta_cr: cuentaIdPorCodigo('4003') };
     const cg = cacheCuentas.find(c => c.tipo === 'Gasto' && c.nombre === b.cat);
     return { fecha: b.fecha, descripcion: b.desc || 'Gasto importado', categoria: b.cat || 'Otros Gastos', tipo: 'Egreso', tipo_origen: 'Gasto', cuenta_dr: cg ? cg.id : null };
@@ -5462,7 +5476,7 @@ async function evdGuardarDev(ev) {
   if (a.error) { btn.disabled = false; alert('No se pudo registrar: ' + a.error.message); return false; }
   let b = null;
   if (extra > 0) {
-    b = await crear('ofrendas', 'Ofrenda', `Ofrenda — ${e.nombre} (${p.nombre})`, 'Ofrenda General', OFRENDA_TIPO_CUENTA['Ofrenda General'] || '4002', extra, { tipo: 'Ofrenda General' });
+    b = await crear('ofrendas', 'Ofrenda', `Ofrenda — ${e.nombre} (${p.nombre})`, 'Ofrenda General', cuentaOfrenda('Ofrenda General') || '4002', extra, { tipo: 'Ofrenda General' });
     if (b.error) { await limpiar([['otros_ingresos', a.regId], ['transacciones', a.transId]]); btn.disabled = false; alert('No se pudo registrar lo restante en Ofrendas: ' + b.error.message); return false; }
   }
   const { error } = await sbCall(sb.from('eventos_dev_part').update({ devuelto: reemb, extra, fecha_devolucion: fecha, ingreso_id: a.regId, ingreso_trans_id: a.transId, ofrenda_id: b ? b.regId : null, ofrenda_trans_id: b ? b.transId : null }).eq('id', p.id));
@@ -7222,12 +7236,12 @@ function paCambiarTipo() {
   if (tipo === 'Ofrenda') {
     subWrap.style.display = '';
     document.getElementById('paSubLabel').textContent = 'Tipo de ofrenda';
-    sub.innerHTML = OFRENDA_TIPOS.map(t => `<option value="${t}">${t}</option>`).join('');
+    sub.innerHTML = ofrendaTipos().map(t => `<option value="${t}">${t}</option>`).join('');
     sub.value = 'Ofrenda General';
   } else if (tipo === 'Donación') {
     subWrap.style.display = '';
     document.getElementById('paSubLabel').textContent = 'Propósito';
-    sub.innerHTML = DONACION_PROPOSITOS.map(t => `<option value="${t}">${t}</option>`).join('');
+    sub.innerHTML = donacionPropositos().map(t => `<option value="${t}">${t}</option>`).join('');
     sub.value = 'Fondo General';
   } else {
     subWrap.style.display = 'none';
@@ -7263,7 +7277,7 @@ async function paAprobarCore(x, { tipo, personaId, sub, fondoId, fecha }) {
 
   let descripcion, categoria, origen, cuentaCr;
   if (tipo === 'Diezmo') { descripcion = `Diezmo — ${nombre}`; categoria = 'Diezmos'; origen = 'Diezmo'; cuentaCr = cuentaIdPorCodigo('4001'); }
-  else if (tipo === 'Ofrenda') { descripcion = `Ofrenda — ${sub}`; categoria = sub; origen = 'Ofrenda'; cuentaCr = cuentaIdPorCodigo(OFRENDA_TIPO_CUENTA[sub] || '4002'); }
+  else if (tipo === 'Ofrenda') { descripcion = `Ofrenda — ${sub}`; categoria = sub; origen = 'Ofrenda'; cuentaCr = cuentaIdPorCodigo(cuentaOfrenda(sub) || '4002'); }
   else { descripcion = `Donación — ${nombre}`; categoria = sub; origen = 'Donación'; cuentaCr = cuentaIdPorCodigo('4003'); }
 
   const { data: trans, error: errTrans } = await sbCall(sb.from('transacciones').insert({
@@ -7526,12 +7540,12 @@ function psCambiarTipo(n) {
   if (tipo === 'Ofrenda') {
     wrap.style.display = '';
     document.getElementById('psSubLabel_' + n).textContent = 'Tipo de ofrenda';
-    sub.innerHTML = OFRENDA_TIPOS.map(t => `<option value="${t}">${t}</option>`).join('');
+    sub.innerHTML = ofrendaTipos().map(t => `<option value="${t}">${t}</option>`).join('');
     sub.value = 'Ofrenda General';
   } else if (tipo === 'Donación') {
     wrap.style.display = '';
     document.getElementById('psSubLabel_' + n).textContent = 'Propósito';
-    sub.innerHTML = DONACION_PROPOSITOS.map(t => `<option value="${t}">${t}</option>`).join('');
+    sub.innerHTML = donacionPropositos().map(t => `<option value="${t}">${t}</option>`).join('');
     sub.value = 'Fondo General';
   } else {
     wrap.style.display = 'none';
@@ -7569,7 +7583,7 @@ async function psCrearLinea(x, l, referencia, fecha) {
   const monto = l.centavos / 100;
   let descripcion, categoria, origen, cuentaCr, tabla;
   if (l.tipo === 'Diezmo') { descripcion = `Diezmo — ${nombre}`; categoria = 'Diezmos'; origen = 'Diezmo'; cuentaCr = cuentaIdPorCodigo('4001'); tabla = 'diezmos'; }
-  else if (l.tipo === 'Ofrenda') { descripcion = `Ofrenda — ${l.sub}`; categoria = l.sub; origen = 'Ofrenda'; cuentaCr = cuentaIdPorCodigo(OFRENDA_TIPO_CUENTA[l.sub] || '4002'); tabla = 'ofrendas'; }
+  else if (l.tipo === 'Ofrenda') { descripcion = `Ofrenda — ${l.sub}`; categoria = l.sub; origen = 'Ofrenda'; cuentaCr = cuentaIdPorCodigo(cuentaOfrenda(l.sub) || '4002'); tabla = 'ofrendas'; }
   else { descripcion = `Donación — ${nombre}`; categoria = l.sub; origen = 'Donación'; cuentaCr = cuentaIdPorCodigo('4003'); tabla = 'donaciones'; }
 
   const { data: trans, error: errTrans } = await sbCall(sb.from('transacciones').insert({
@@ -7921,6 +7935,88 @@ const OFRENDA_TIPOS = ['Ofrenda General', 'Misiones', 'Construcción', 'Especial
 const OFRENDA_TIPO_CUENTA = { 'Misiones': '4006', 'Construcción': '4007' };
 const DONACION_PROPOSITOS = ['Fondo General', 'Fondo de Misiones', 'Construcción', 'Educación', 'Ayuda Social'];
 
+// ── Listas administrables (tabla listas_catalogo); si no hay filas, se usan las de arriba ──
+let listasCat = [];
+async function cargarListasCat() {
+  const { data, error } = await sbCall(sb.from('listas_catalogo').select('*').order('orden', { ascending: true }).order('nombre', { ascending: true }));
+  if (!error) listasCat = data || [];
+}
+function listaCat(lista, fallback) {
+  const todas = listasCat.filter(x => x.lista === lista);
+  return todas.length ? todas.filter(x => x.activo).map(x => x.nombre) : fallback;
+}
+function ofrendaTipos() { return listaCat('ofrenda', OFRENDA_TIPOS); }
+function donacionPropositos() { return listaCat('donacion', DONACION_PROPOSITOS); }
+function cuentaOfrenda(sub) {
+  const f = listasCat.find(x => x.lista === 'ofrenda' && x.nombre === sub);
+  return (f && f.cuenta_codigo) || OFRENDA_TIPO_CUENTA[sub];
+}
+function poblarSelectLista(id, lista, fallback, actual) {
+  const sel = document.getElementById(id);
+  if (!sel) return;
+  const l = listaCat(lista, fallback).slice();
+  if (lista === 'baja_motivo' && !l.includes('Otro')) l.push('Otro');
+  if (actual && !l.includes(actual)) l.push(actual);   // un valor antiguo ya guardado no se pierde
+  sel.innerHTML = l.map(x => `<option value="${escV28(x)}">${escV28(x)}</option>`).join('');
+  sel.value = actual && l.includes(actual) ? actual : l[0];
+}
+const LCAT_NOMBRES = { ofrenda: 'Tipos de ofrenda', donacion: 'Propósitos de donación', seguimiento_tipo: 'Seguimiento: tipos', anuncio_categoria: 'Anuncios: categorías', baja_motivo: 'Baja de miembro: motivos' };
+async function lcatMostrar() {
+  if (!cacheCuentas.length) await cargarListaCuentasSilencioso();
+  await cargarListasCat();
+  const sel = document.getElementById('lcatLista');
+  if (!sel.options.length) sel.innerHTML = Object.entries(LCAT_NOMBRES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  lcatRender();
+}
+function lcatRender() {
+  const lista = document.getElementById('lcatLista').value;
+  const filas = listasCat.filter(x => x.lista === lista);
+  const nota = { ofrenda: 'Cada tipo de ofrenda puede llevar su cuenta de ingreso. Sin cuenta elegida va a la cuenta general de ofrendas (4002).', donacion: 'Es solo una etiqueta de la donación; el fondo se elige aparte.', baja_motivo: '"Otro" no se puede quitar: es el que permite escribir un detalle.', seguimiento_tipo: '', anuncio_categoria: '' }[lista] || '';
+  document.getElementById('lcatNota').textContent = nota + ' Cambiar un nombre no modifica los registros anteriores.';
+  const cuentasIng = cacheCuentas.filter(c => c.tipo === 'Ingreso' && c.activo !== false);
+  document.getElementById('lcatFilas').innerHTML = filas.length ? filas.map(f => {
+    const fijo = lista === 'baja_motivo' && f.nombre === 'Otro';
+    const cuenta = lista === 'ofrenda' ? `<select style="max-width:210px; font-size:0.78rem;" onchange="lcatCuenta('${f.id}', this.value)"><option value="">Cuenta general (4002)</option>${cuentasIng.map(c => `<option value="${escV28(c.codigo)}" ${c.codigo === f.cuenta_codigo ? 'selected' : ''}>${escV28(c.codigo)} · ${escV28(c.nombre)}</option>`).join('')}</select>` : '';
+    return `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 0; border-bottom:1px solid var(--border); flex-wrap:wrap;"><span class="${f.activo ? '' : 'inactivo'}">${escV28(f.nombre)}</span>${cuenta}<span style="display:flex; gap:6px;"><button class="btnSecundario ${f.activo ? 'btnOn' : 'btnOff'}" style="padding:4px 12px; font-size:0.78rem;" onclick="lcatActivo('${f.id}', ${!f.activo})">${f.activo ? 'Activo' : 'Inactivo'}</button>${fijo ? '' : `<button class="btnSecundario" style="padding:4px 12px; font-size:0.78rem;" onclick="lcatRenombrar('${f.id}')">Renombrar</button><button class="btnSecundario" style="padding:4px 12px; font-size:0.78rem;" onclick="lcatQuitar('${f.id}')">Quitar</button>`}</span></div>`;
+  }).join('') : '<div class="estadoVacio">Sin elementos: el programa usa la lista de siempre. Agrega el primero para empezar a administrarla.</div>';
+}
+async function lcatAgregar() {
+  const lista = document.getElementById('lcatLista').value;
+  const nombre = document.getElementById('lcatNuevo').value.trim();
+  if (!nombre) return;
+  if (listasCat.some(x => x.lista === lista && x.nombre.toLowerCase() === nombre.toLowerCase())) { alert('Ese elemento ya existe en la lista.'); return; }
+  const orden = Math.max(0, ...listasCat.filter(x => x.lista === lista).map(x => x.orden || 0)) + 1;
+  const { error } = await sbCall(sb.from('listas_catalogo').insert({ lista, nombre, orden }));
+  if (error) { alert('Error: ' + error.message); return; }
+  document.getElementById('lcatNuevo').value = '';
+  await cargarListasCat(); lcatRender();
+}
+async function lcatActivo(id, v) {
+  const { error } = await sbCall(sb.from('listas_catalogo').update({ activo: v }).eq('id', id));
+  if (error) { alert('Error: ' + error.message); return; }
+  await cargarListasCat(); lcatRender();
+}
+async function lcatCuenta(id, codigo) {
+  const { error } = await sbCall(sb.from('listas_catalogo').update({ cuenta_codigo: codigo || null }).eq('id', id));
+  if (error) { alert('Error: ' + error.message); return; }
+  await cargarListasCat(); lcatRender();
+}
+async function lcatRenombrar(id) {
+  const f = listasCat.find(x => x.id === id);
+  const n = f && (prompt('Nuevo nombre para "' + f.nombre + '" (los registros anteriores conservan el nombre viejo):', f.nombre) || '').trim();
+  if (!n || n === f.nombre) return;
+  if (listasCat.some(x => x.lista === f.lista && x.id !== id && x.nombre.toLowerCase() === n.toLowerCase())) { alert('Ya existe un elemento con ese nombre.'); return; }
+  const { error } = await sbCall(sb.from('listas_catalogo').update({ nombre: n }).eq('id', id));
+  if (error) { alert('Error: ' + error.message); return; }
+  await cargarListasCat(); lcatRender();
+}
+async function lcatQuitar(id) {
+  if (!await confirmar('¿Quitar este elemento de la lista? Los registros anteriores no cambian. (Si solo quieres dejar de usarlo, mejor ponlo Inactivo.)')) return;
+  const { error } = await sbCall(sb.from('listas_catalogo').delete().eq('id', id));
+  if (error) { alert('Error: ' + error.message); return; }
+  await cargarListasCat(); lcatRender();
+}
+
 async function asegurarFondosFinanzas() {
   if (cacheFondos.length === 0) {
     const { data } = await sbCall(sb.from('fondos').select('*').eq('activo', true).order('nombre'));
@@ -7960,13 +8056,13 @@ function poblarSelectEstado(selectId, valorActual) {
 
 function poblarSelectOfrendaTipo(selectId, valorActual) {
   const select = document.getElementById(selectId);
-  select.innerHTML = OFRENDA_TIPOS.map(t => `<option value="${t}">${t}</option>`).join('');
+  select.innerHTML = ofrendaTipos().map(t => `<option value="${t}">${t}</option>`).join('');
   select.value = valorActual || 'Ofrenda General';
 }
 
 function poblarSelectProposito(selectId, valorActual) {
   const select = document.getElementById(selectId);
-  select.innerHTML = DONACION_PROPOSITOS.map(p => `<option value="${p}">${p}</option>`).join('');
+  select.innerHTML = donacionPropositos().map(p => `<option value="${p}">${p}</option>`).join('');
   select.value = valorActual || 'Fondo General';
 }
 
@@ -8392,7 +8488,7 @@ async function guardarOfrenda(evt) {
     estado: document.getElementById('ofEstado').value,
   };
   const fondoId = document.getElementById('ofFondo').value || null;
-  const cuentaCr = cuentaIdPorCodigo(OFRENDA_TIPO_CUENTA[tipo] || '4002');
+  const cuentaCr = cuentaIdPorCodigo(cuentaOfrenda(tipo) || '4002');
 
   let error;
   if (id) {
@@ -9779,7 +9875,7 @@ async function abrirFormPersona(id) {
 
   const selEstado = document.getElementById('pEstadoMiembro');
   selEstado.value = persona?.estado_miembro || 'Activo';
-  document.getElementById('pEstadoMotivo').value = persona?.estado_motivo || 'Retirado de la iglesia';
+  poblarSelectLista('pEstadoMotivo', 'baja_motivo', ['Retirado de la iglesia', 'Ya no es miembro', 'Fallecido', 'Otro'], persona?.estado_motivo || '');
   document.getElementById('pEstadoDetalle').value = persona?.estado_detalle || '';
   selEstado.disabled = !!(persona && persona.estado_miembro === 'Inactivo' && !puede('administrarFamilias'));
   alternarMotivoEstado();
@@ -10169,6 +10265,7 @@ function filtrarSeguimientos() {
 function abrirFormSeguimiento(id) {
   const form = document.getElementById('formSeguimiento');
   form.reset();
+  poblarSelectLista('sTipo', 'seguimiento_tipo', ['Visita', 'Llamada', 'Oración', 'Hospital', 'Otro'], id ? ((cacheSeguimientos.find(x => x.id === id) || {}).tipo || '') : '');
   document.getElementById('seguimientoId').value = '';
   document.getElementById('sPersonaId').value = '';
   document.getElementById('sPersonaBuscar').value = '';
@@ -10601,6 +10698,7 @@ function filtrarAnuncios() {
 
 function abrirFormAnuncio(id) {
   document.getElementById('formAnuncio').reset();
+  poblarSelectLista('aCategoria', 'anuncio_categoria', ['General', 'Evento', 'Urgente'], id ? ((cacheAnuncios.find(x => x.id === id) || {}).categoria || '') : '');
   document.getElementById('aAnuncioId').value = '';
   document.getElementById('btnEliminarAnuncio').style.display = 'none';
   document.getElementById('aFechaPublicacion').value = new Date().toISOString().slice(0, 10);
@@ -11141,8 +11239,8 @@ function mvElegir(destino) {
   const tienePersona = mvOrigen.tabla !== 'ofrendas' && r.persona_id && cacheDirectorio.some(p => String(p.id) === String(r.persona_id));
   const personas = '<option value="">Elegir miembro…</option>' + cacheDirectorio.map(p => `<option value="${p.id}">${escV28(nombreMostrar(p))}</option>`).join('');
   let h = '';
-  if (destino === 'ofrendas') h += `<label>Tipo de ofrenda</label><select id="mvTipoOfrenda">${OFRENDA_TIPOS.map(t => `<option>${escV28(t)}</option>`).join('')}</select>`;
-  if (destino === 'donaciones') h += `<label>Propósito</label><select id="mvProposito">${DONACION_PROPOSITOS.map(t => `<option>${escV28(t)}</option>`).join('')}</select>`;
+  if (destino === 'ofrendas') h += `<label>Tipo de ofrenda</label><select id="mvTipoOfrenda">${ofrendaTipos().map(t => `<option>${escV28(t)}</option>`).join('')}</select>`;
+  if (destino === 'donaciones') h += `<label>Propósito</label><select id="mvProposito">${donacionPropositos().map(t => `<option>${escV28(t)}</option>`).join('')}</select>`;
   if ((destino === 'diezmos' || destino === 'donaciones') && !tienePersona) h += `<label>Miembro *</label><select id="mvPersona">${personas}</select>`;
   if (destino === 'bolsa_aportes') {
     h += `<label>Repartir en bolsas *</label><div id="mvFilasBolsa"></div>
@@ -11251,7 +11349,7 @@ async function mvEjecutar() {
       const T = mvDestino === 'diezmos'
         ? { descripcion: `Diezmo — ${nombre}`, categoria: 'Diezmos', tipo_origen: 'Diezmo', cuenta_cr: cuentaIdPorCodigo('4001') }
         : (mvDestino === 'ofrendas'
-          ? { descripcion: `Ofrenda — ${catOf}`, categoria: catOf, tipo_origen: 'Ofrenda', cuenta_cr: cuentaIdPorCodigo(OFRENDA_TIPO_CUENTA[catOf] || '4002') }
+          ? { descripcion: `Ofrenda — ${catOf}`, categoria: catOf, tipo_origen: 'Ofrenda', cuenta_cr: cuentaIdPorCodigo(cuentaOfrenda(catOf) || '4002') }
           : { descripcion: `Donación — ${nombre}`, categoria: proposito, tipo_origen: 'Donación', cuenta_cr: cuentaIdPorCodigo('4003') });
       let transId = trans ? trans.id : null;
       if (trans) {
@@ -11378,6 +11476,7 @@ const ADM_TARJETAS = [
   { grupo: 'Iglesia', items: [
     { k: 'ministerios', sub: 'catalogos', icono: '🕊️', etiqueta: 'Ministerios', desc: 'Lista de ministerios', color: 'c-blue' },
     { k: 'servicios', sub: 'catalogos', icono: '🗓️', etiqueta: 'Tipos de Servicio', desc: 'Servicios y reuniones', color: 'c-amber' },
+    { k: 'listas', sub: 'catalogos', icono: '📋', etiqueta: 'Listas del programa', desc: 'Ofrendas, propósitos, seguimientos, anuncios y bajas', color: 'c-teal' },
   ]},
   { grupo: 'Datos', items: [
     { k: 'datos', sub: 'config', icono: '🔄', etiqueta: 'Respaldo, importar y zona de peligro', desc: 'Copia de datos, Excel y borrado', color: 'c-pink' },
@@ -11399,6 +11498,7 @@ function admAbrir(k) {
   document.getElementById('admHub').style.display = 'none';
   document.getElementById('admTitulo').textContent = it.etiqueta;
   cambiarSubtabAdmin(it.sub);
+  if (k === 'listas') lcatMostrar();
   document.querySelectorAll('#vistaAdministracion [data-adm]').forEach(el => el.classList.toggle('admOculto', el.dataset.adm !== k));
   navNivel(admMostrarMenu);
   window.scrollTo(0, 0);

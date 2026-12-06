@@ -13,9 +13,9 @@ Origen: David pidió revisar todas las páginas buscando listas que se usan pero
 - [x] B. (hecho, Ver-093) Alerta persistente cada vez que se reciben fondos (pagos entrantes y registros de MobileCash que no sean gastos), una sola vez por cada registro, con interruptor para activar o desactivar desde la barra superior del programa (campana).
 
 ## Prioridad 3 — Listas fijas que necesitan pantalla de administración
-- [ ] 3. Tipos de ofrenda (con su cuenta de ingreso: Misiones 4006, Construcción 4007, demás 4002) y Propósitos de donación: pasan a una tabla `listas_catalogo` administrable en Administración > Catálogos, usada por el programa y por MobileCash. Se siembran con los valores actuales (nada cambia al inicio).
+- [x] 3. (hecho, Ver-094 y MobileCash M021) Tipos de ofrenda (con su cuenta de ingreso: Misiones 4006, Construcción 4007, demás 4002) y Propósitos de donación: pasan a una tabla `listas_catalogo` administrable en Administración > Catálogos, usada por el programa y por MobileCash. Se siembran con los valores actuales (nada cambia al inicio).
 - [ ] 4. Depósitos: el método debe salir del catálogo de Métodos de pago (hoy es una lista fija).
-- [ ] 5. Seguimiento pastoral (tipo y prioridad), Anuncios (categoría) y Baja de miembro (motivos): misma tabla `listas_catalogo` y misma pantalla.
+- [x] 5. (hecho, Ver-094; la prioridad del seguimiento se queda fija porque ordena y colorea) Seguimiento pastoral (tipo), Anuncios (categoría) y Baja de miembro (motivos): misma tabla `listas_catalogo` y misma pantalla.
 
 ## Prioridad 4 — Cosas difíciles de encontrar
 - [ ] 6. Categorías de gasto: tarjeta en Administración y enlace desde el formulario de Gasto hacia el Catálogo de Cuentas (hoy solo está en Finanzas > Avanzado).
