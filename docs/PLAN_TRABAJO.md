@@ -6,7 +6,11 @@ Origen: David pidió revisar todas las páginas buscando listas que se usan pero
 - [x] 1. (hecho, Ver-091) Cajas por método de pago. Hoy el libro solo conoce 3 cajas: Efectivo -> 1001, nombre con "CashApp" -> 1005, cualquier otro -> 1002 (banco). Un método nuevo ("Tarjeta personal", "de bolsillo", Zelle, cheque) descuenta del banco aunque no salió de ahí. Solución: cada método de pago lleva su cuenta contable (columna `cuenta_codigo` en `metodos_pago`), editable en Administración > Métodos de pago; el libro y la conciliación la usan; sin asignar = comportamiento actual. (Un gasto de bolsillo propio se resuelve creando una cuenta de Pasivo, ej. "Por reembolsar", y asignándola a ese método.)
 
 ## Prioridad 2 — Datos que se capturan y se pierden
-- [ ] 2. MobileCash: "Servicio" y "Proyecto" se guardan en el registro pero no pasan a la transacción. Guardarlos en `transacciones.servicio` y `transacciones.proyecto` al aprobar, mostrarlos en el detalle de aprobación y en el comprobante.
+- [x] 2. (hecho, Ver-092) MobileCash: "Servicio" y "Proyecto" se guardan en el registro pero no pasan a la transacción. Guardarlos en `transacciones.servicio` y `transacciones.proyecto` al aprobar, mostrarlos en el detalle de aprobación y en el comprobante.
+
+## Prioridad 2b — Pedidos nuevos de David (2026-12-04)
+- [x] A. Punto rojo parpadeante arriba a la derecha de Finanzas y de Aprobaciones con el número de pendientes (ya existe desde Ver-090; más el botón flotante "Por aprobar N"). Si no se ve: recargar la página para cargar la versión nueva.
+- [ ] B. Alerta persistente cada vez que se reciben fondos (pagos entrantes y registros de MobileCash que no sean gastos), una sola vez por cada registro, con interruptor para activar o desactivar desde la barra superior del programa (campana).
 
 ## Prioridad 3 — Listas fijas que necesitan pantalla de administración
 - [ ] 3. Tipos de ofrenda (con su cuenta de ingreso: Misiones 4006, Construcción 4007, demás 4002) y Propósitos de donación: pasan a una tabla `listas_catalogo` administrable en Administración > Catálogos, usada por el programa y por MobileCash. Se siembran con los valores actuales (nada cambia al inicio).

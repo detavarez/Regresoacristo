@@ -2829,8 +2829,8 @@
 </div>
 
 <script>
-const APP_VERSION = 'church-admin Ver-091';
-document.getElementById('versionTopbar').textContent = 'Ver-091';
+const APP_VERSION = 'church-admin Ver-092';
+document.getElementById('versionTopbar').textContent = 'Ver-092';
 
 // ── Seguridad: ahora vive en shared/seguridad.js (SEG) ──
 async function cfgGuardarBloqueo() {
@@ -4694,6 +4694,7 @@ async function rmAprobar(evt) {
       fecha, descripcion, categoria, tipo: esGasto ? 'Egreso' : 'Ingreso', tipo_origen: origen, metodo: metodoT, monto,
       referencia, estado: 'Completado', fondo_id: fondoId, ...(esGasto ? { cuenta_dr: cuentaDr } : { cuenta_cr: cuentaCr }), solo_fondo: false,
       creado_por: sesion.usuario?.id || null, enviado_por: x.creado_por || null,
+      servicio: x.servicio || null, proyecto: x.proyecto || null,
     }).select().single());
     if (errTrans) { await rmDevolver(id); alert('Error al crear la transacción: ' + errTrans.message); return false; }
 
@@ -5609,7 +5610,7 @@ async function trAbrirRecibo(id) {
   let iglesia = DC_IGLESIA_POR_DEFECTO;
   try { iglesia = localStorage.getItem('dcIglesiaNombre') || iglesia; } catch (e) { /* sin almacenamiento */ }
   const titulo = t.tipo === 'Ingreso' ? 'Comprobante de ingreso' : (t.tipo === 'Egreso' ? 'Comprobante de egreso' : 'Comprobante');
-  const filas = [['Fecha', formatoFecha(t.fecha)], ['Concepto', t.descripcion], ['Sobre #', (cacheDiezmos.find(d => String(d.transaccion_id) === String(t.id)) || {}).no_sobre], ['Categoría', t.categoria], ['Método', t.metodo], ['Referencia', t.referencia], ['Estado', t.estado]]
+  const filas = [['Fecha', formatoFecha(t.fecha)], ['Concepto', t.descripcion], ['Sobre #', (cacheDiezmos.find(d => String(d.transaccion_id) === String(t.id)) || {}).no_sobre], ['Categoría', t.categoria], ['Método', t.metodo], ['Referencia', t.referencia], ['Servicio', t.servicio], ['Proyecto', t.proyecto], ['Estado', t.estado]]
     .filter(f => f[1]);
   if (t.enviado_por) {
     await asegurarNombresUsuarios();
@@ -7368,7 +7369,7 @@ async function psAbrirMovil() {
   if (!m || m.tipo === 'Gasto') return;
   const fecha = document.getElementById('rmFecha').value || m.fecha;
   rmCerrar();
-  await psMostrar({ id: m.id, _movil: true, _enviadoPor: m.creado_por || null, _metodo: m.metodo || 'Efectivo', fuente: 'movil', remitente: m.nombre || 'Anónima',
+  await psMostrar({ id: m.id, _movil: true, _enviadoPor: m.creado_por || null, _servicio: m.servicio || null, _proyecto: m.proyecto || null, _metodo: m.metodo || 'Efectivo', fuente: 'movil', remitente: m.nombre || 'Anónima',
     nota: [m.subtipo, m.referencia].filter(Boolean).join(' · '), monto: m.monto, fecha, persona_id: m.persona_id || null,
     _lineas: rmLineasMixta(m), external_id: m.referencia || (m.no_sobre ? 'Sobre ' + m.no_sobre : 'MobileCash') });
 }
@@ -7505,6 +7506,7 @@ async function psCrearLinea(x, l, referencia, fecha) {
     fecha, descripcion, categoria, tipo: 'Ingreso', tipo_origen: origen, metodo: x._metodo || f.metodo, monto,
     referencia, estado: 'Completado', fondo_id: l.fondoId, cuenta_cr: cuentaCr, solo_fondo: false,
     creado_por: sesion.usuario?.id || null, enviado_por: x._enviadoPor || null,
+    servicio: x._servicio || null, proyecto: x._proyecto || null,
   }).select().single());
   if (errTrans) return { error: errTrans };
 
