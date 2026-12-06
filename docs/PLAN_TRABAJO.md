@@ -10,7 +10,7 @@ Origen: David pidió revisar todas las páginas buscando listas que se usan pero
 
 ## Prioridad 2b — Pedidos nuevos de David (2026-12-04)
 - [x] A. Punto rojo parpadeante arriba a la derecha de Finanzas y de Aprobaciones con el número de pendientes (ya existe desde Ver-090; más el botón flotante "Por aprobar N"). Si no se ve: recargar la página para cargar la versión nueva.
-- [ ] B. Alerta persistente cada vez que se reciben fondos (pagos entrantes y registros de MobileCash que no sean gastos), una sola vez por cada registro, con interruptor para activar o desactivar desde la barra superior del programa (campana).
+- [x] B. (hecho, Ver-093) Alerta persistente cada vez que se reciben fondos (pagos entrantes y registros de MobileCash que no sean gastos), una sola vez por cada registro, con interruptor para activar o desactivar desde la barra superior del programa (campana).
 
 ## Prioridad 3 — Listas fijas que necesitan pantalla de administración
 - [ ] 3. Tipos de ofrenda (con su cuenta de ingreso: Misiones 4006, Construcción 4007, demás 4002) y Propósitos de donación: pasan a una tabla `listas_catalogo` administrable en Administración > Catálogos, usada por el programa y por MobileCash. Se siembran con los valores actuales (nada cambia al inicio).

@@ -707,6 +707,11 @@
   .tarjetaModulo { position: relative; }
   .pillAprob { position: fixed; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 40; display: none; align-items: center; gap: 8px; background: #d93025; color: #fff; border: 0; border-radius: 999px; padding: 10px 16px; font-size: 0.9rem; font-weight: 700; box-shadow: 0 3px 10px rgba(0,0,0,.3); cursor: pointer; animation: parpadeo 1.1s ease-in-out infinite; }
   .pillAprob b { background: #fff; color: #d93025; border-radius: 999px; min-width: 22px; padding: 1px 7px; text-align: center; }
+  #afAlertas { position: fixed; top: calc(64px + env(safe-area-inset-top, 0px)); left: 10px; right: 10px; max-width: 520px; margin: 0 auto; z-index: 60; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  .afAlerta { pointer-events: auto; background: #1b7f4b; color: #fff; border-radius: 12px; padding: 12px 14px; box-shadow: 0 4px 14px rgba(0,0,0,.35); display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .afAlerta .afTxt { flex: 1; min-width: 180px; font-size: 0.9rem; line-height: 1.3; }
+  .afAlerta button { border: 0; border-radius: 8px; padding: 7px 12px; font-size: 0.82rem; font-weight: 700; cursor: pointer; background: #fff; color: #1b7f4b; }
+  .afAlerta button.sec { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.7); }
   .bcBadge.contador { position: absolute; top: 8px; right: 8px; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 50%; background: #d93025; color: #fff; font-size: 0.78rem; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 0; animation: parpadeo 1.1s ease-in-out infinite; }
   @keyframes parpadeo { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
 </style>
@@ -734,7 +739,7 @@
 <!-- ═══════════════ SHELL PRINCIPAL ═══════════════ -->
 <div id="pantallaApp">
   <script>NAV.montar({ portal: false, perfil: true, titulo: 'Church Admin', sub: '<span id="versionTopbar"></span> · <span id="nombreUsuarioTop"></span>',
-    extras: [{ id: 'btnInstalar', html: '📲', titulo: 'Instalar en el celular', onclick: 'instalarApp()', oculto: true }, { html: '🔍', titulo: 'Búsqueda global', onclick: 'abrirBusquedaGlobal()' }] });</script>
+    extras: [{ id: 'btnInstalar', html: '📲', titulo: 'Instalar en el celular', onclick: 'instalarApp()', oculto: true }, { html: '🔍', titulo: 'Búsqueda global', onclick: 'abrirBusquedaGlobal()' }, { id: 'btnAlertaFondos', html: '🔔', titulo: 'Alertas de fondos recibidos (tocar para activar o desactivar)', onclick: 'alertaFondosMenu()' }] });</script>
 
   <div class="contenido">
     <!-- ═══ Vista: Dashboard (grid de módulos) ═══ -->
@@ -2829,8 +2834,8 @@
 </div>
 
 <script>
-const APP_VERSION = 'church-admin Ver-092';
-document.getElementById('versionTopbar').textContent = 'Ver-092';
+const APP_VERSION = 'church-admin Ver-093';
+document.getElementById('versionTopbar').textContent = 'Ver-093';
 
 // ── Seguridad: ahora vive en shared/seguridad.js (SEG) ──
 async function cfgGuardarBloqueo() {
@@ -7025,7 +7030,72 @@ const PA_FUENTES = {
   zelle:   { etiqueta: 'Zelle',    metodo: 'Zelle' },
 };
 
+// ── Alertas de fondos recibidos: persistentes hasta cerrarlas, una sola vez por registro ──
+function afK(k) { const u = (typeof getSesion === 'function' && getSesion() && getSesion().usuario) ? getSesion().usuario.id : ''; return k + '_' + u; }
+function afActivas() { return localStorage.getItem(afK('ca_af_on')) !== '0'; }   // por defecto activadas
+function afLeer(k) { try { return JSON.parse(localStorage.getItem(afK(k)) || '[]'); } catch (e) { return []; } }
+function afGuardar(k, v) { try { localStorage.setItem(afK(k), JSON.stringify(v)); } catch (e) { /* sin espacio */ } }
+function afIcono() { const b = document.getElementById('btnAlertaFondos'); if (b) { b.textContent = afActivas() ? '🔔' : '🔕'; b.style.opacity = afActivas() ? '1' : '0.6'; } }
+function afRender() {
+  let c = document.getElementById('afAlertas');
+  if (!c) { c = document.createElement('div'); c.id = 'afAlertas'; document.body.appendChild(c); }
+  const pend = afActivas() ? afLeer('ca_af_pend') : [];
+  c.innerHTML = pend.map(a => `<div class="afAlerta"><div class="afTxt"><b>Fondos recibidos: ${formatoMoneda(a.monto)}</b><br>${escV28(a.texto)}</div><div><button type="button" onclick="afVer('${escV28(a.id)}')">Ver</button> <button type="button" class="sec" onclick="afCerrar('${escV28(a.id)}')">Cerrar</button></div></div>`).join('');
+}
+function afCerrar(id) { afGuardar('ca_af_pend', afLeer('ca_af_pend').filter(a => a.id !== id)); afRender(); }
+function afVer(id) { afCerrar(id); irAAprobaciones(); }
+function afAviso(texto) {
+  let c = document.getElementById('afAviso');
+  if (!c) { c = document.createElement('div'); c.id = 'afAviso'; c.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:80px;z-index:70;background:#222;color:#fff;padding:10px 16px;border-radius:10px;font-size:0.9rem;'; document.body.appendChild(c); }
+  c.textContent = texto; c.style.display = 'block';
+  clearTimeout(c._t); c._t = setTimeout(() => { c.style.display = 'none'; }, 3500);
+}
+async function alertaFondosMenu() {
+  const nueva = !afActivas();
+  localStorage.setItem(afK('ca_af_on'), nueva ? '1' : '0');
+  if (nueva) {
+    afGuardar('ca_af_pend', []);
+    localStorage.setItem(afK('ca_af_init'), '0');   // al activar, solo avisa lo que llegue de ahora en adelante
+    if ('Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (e) { /* ignorado */ } }
+  }
+  afIcono(); afRender();
+  afAviso(nueva ? 'Alertas de fondos recibidos: ACTIVADAS' : 'Alertas de fondos recibidos: DESACTIVADAS');
+  if (nueva) afRevisar();
+}
+async function afRevisar() {
+  const app = document.getElementById('pantallaApp');
+  if (!app || app.style.display === 'none') return;
+  afIcono();
+  if (!afActivas()) { afRender(); return; }
+  const [r1, r2] = await Promise.all([
+    sbCall(sb.from('pagos_entrantes').select('id, monto, remitente, fuente').eq('estado', 'Por aprobar').range(0, 99)),
+    sbCall(sb.from('registros_movil').select('id, tipo, subtipo, monto, nombre, creado_por').eq('estado', 'Pendiente').neq('tipo', 'Gasto').range(0, 99)),
+  ]);
+  if (r1.error && r2.error) return;
+  await asegurarNombresUsuarios();
+  const items = [
+    ...(r1.data || []).map(x => ({ id: 'p' + x.id, monto: x.monto, texto: (x.fuente || 'Pago recibido') + (x.remitente ? ' de ' + x.remitente : '') })),
+    ...(r2.data || []).map(x => ({ id: 'm' + x.id, monto: x.monto, texto: (x.tipo || '') + (x.subtipo ? ' (' + x.subtipo + ')' : '') + (x.nombre ? ' — ' + x.nombre : '') + (nombreUsuarioPorId(x.creado_por) ? ' · enviado por ' + nombreUsuarioPorId(x.creado_por) : '') })),
+  ];
+  const vistos = new Set(afLeer('ca_af_vistos'));
+  if (localStorage.getItem(afK('ca_af_init')) !== '1') {   // primera vez: lo que ya estaba pendiente no se anuncia
+    items.forEach(i => vistos.add(i.id));
+    localStorage.setItem(afK('ca_af_init'), '1'); afGuardar('ca_af_vistos', [...vistos]); afRender(); return;
+  }
+  const nuevos = items.filter(i => !vistos.has(i.id));
+  if (nuevos.length) {
+    const pend = afLeer('ca_af_pend');
+    nuevos.forEach(i => {
+      vistos.add(i.id); pend.push(i);
+      if ('Notification' in window && Notification.permission === 'granted') { try { new Notification('Fondos recibidos: ' + formatoMoneda(i.monto), { body: i.texto, tag: i.id, requireInteraction: true }); } catch (e) { /* ignorado */ } }
+    });
+    afGuardar('ca_af_vistos', [...vistos].slice(-1000)); afGuardar('ca_af_pend', pend);
+  }
+  afRender();
+}
+
 async function paActualizarInsignia() {
+  afRevisar();
   const [r1, r2] = await Promise.all([
     sbCall(sb.from('pagos_entrantes').select('id', { count: 'exact', head: true }).eq('estado', 'Por aprobar')),
     sbCall(sb.from('registros_movil').select('id', { count: 'exact', head: true }).eq('estado', 'Pendiente')),
